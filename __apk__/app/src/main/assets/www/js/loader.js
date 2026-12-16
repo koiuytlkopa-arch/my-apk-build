@@ -1,0 +1,2 @@
+(function(){const F=['js/00-core.js','js/01-world.js','js/02-textures.js','js/03-geometry.js','js/04-car.js','js/05-mod.js','js/05b-towns.js','js/05c-actors.js','js/06-shaders.js','js/07-moods.js','js/08-player.js','js/09-render.js','js/10-life.js'];
+window.loadGame=function(){let i=0;(function next(){if(i>=F.length)return;const s=document.createElement('script');s.src=F[i++];s.async=false;s.onload=next;s.onerror=()=>fail('تعذّر تحميل '+s.src);document.body.appendChild(s)})()}})();
