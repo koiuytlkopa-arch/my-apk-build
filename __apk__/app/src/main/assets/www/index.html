@@ -1,0 +1,15 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المحلّل</title><link rel="stylesheet" href="style.css"></head><body>
+<header><h1>المحلّل</h1><span id="status">جاهز</span></header>
+<main>
+<section id="mission" class="on">
+<textarea id="q" rows="3" placeholder="اكتب مهمتك: موضوع، شركة، حدث، تهديد سيبراني"></textarea>
+<label>عمق البحث <select id="depth"><option value="1">سريع</option><option value="2" selected>متوسط</option><option value="3">عميق</option></select></label> <button id="go">ابدأ التحليل</button><ol id="log"></ol></section>
+<section id="graphTab"><div id="graph"></div><p id="info">ابدأ مهمة لتظهر شبكة الروابط.</p></section>
+<section id="reportTab"><div id="report">ما في تقرير بعد.</div><div id="timeline"></div><h2>اسأل المساعد عن المهمة</h2><input id="ask" placeholder="سؤالك"><button id="send">اسأل</button><div id="answer"></div><button id="export">تنزيل التقرير</button></section>
+<section id="notesTab"><textarea id="notes" rows="14" placeholder="ملاحظاتك ومهماتك (بتنحفظ تلقائيًا)"></textarea><h2>المهمات السابقة</h2><ul id="history"></ul></section>
+<section id="setTab"><label for="key">مفتاح Gemini (اختياري)</label><input id="key" type="password" autocomplete="off"><p>المفتاح بينحفظ على جهازك فقط. بدونه بيشتغل وضع البحث والربط الأساسي.</p></section>
+</main>
+<nav><button data-t="mission" class="on">المهمة</button><button data-t="graphTab">الروابط</button><button data-t="reportTab">التقرير</button><button data-t="notesTab">ملاحظات</button><button data-t="setTab">إعدادات</button></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script><script src="app.js"></script></body></html>
