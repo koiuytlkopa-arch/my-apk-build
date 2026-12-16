@@ -3,13 +3,15 @@
 <title>المحلّل</title><link rel="stylesheet" href="style.css"></head><body>
 <header><h1>المحلّل</h1><span id="status">جاهز</span></header>
 <main>
-<section id="mission" class="on">
+<section id="botTab" class="on"><input id="site" dir="ltr" placeholder="الصق رابط الموقع"><button id="auditBtn">تدقيق 25 مرحلة</button><div id="chat"></div><textarea id="msg" rows="2" placeholder="اطلب أي شي من الوكيل"></textarea><button id="talk">أرسل</button> <button id="reset">محادثة جديدة</button></section>
+<section id="mission">
 <textarea id="q" rows="3" placeholder="اكتب مهمتك: موضوع، شركة، حدث، تهديد سيبراني"></textarea>
 <label>عمق البحث <select id="depth"><option value="1">سريع</option><option value="2" selected>متوسط</option><option value="3">عميق</option></select></label> <button id="go">ابدأ التحليل</button><ol id="log"></ol></section>
+<section id="toolsTab"><input id="target" dir="ltr" placeholder="example.com / 8.8.8.8 / CVE-2021-44228 / https://..."><select id="tool"><option value="">تلقائي</option></select> <button id="scan">افحص</button> <button id="chain">فحص متسلسل شامل</button><div id="pivot"></div><h2>بصمة ملف SHA-256</h2><input id="file" type="file"><h2>هل كلمة سرك مسرّبة؟</h2><input id="pw" type="password"><button id="pwc">تحقق</button><pre id="out" dir="ltr"></pre><h2 id="count"></h2><input id="find" placeholder="ابحث عن أداة"><select id="bt"></select><textarea id="bi" rows="4" dir="auto" placeholder="المدخل"></textarea><button id="br">شغّل</button><pre id="bo" dir="auto"></pre></section>
 <section id="graphTab"><div id="graph"></div><p id="info">ابدأ مهمة لتظهر شبكة الروابط.</p></section>
 <section id="reportTab"><div id="report">ما في تقرير بعد.</div><div id="timeline"></div><h2>اسأل المساعد عن المهمة</h2><input id="ask" placeholder="سؤالك"><button id="send">اسأل</button><div id="answer"></div><button id="export">تنزيل التقرير</button></section>
 <section id="notesTab"><textarea id="notes" rows="14" placeholder="ملاحظاتك ومهماتك (بتنحفظ تلقائيًا)"></textarea><h2>المهمات السابقة</h2><ul id="history"></ul></section>
-<section id="setTab"><label for="key">مفتاح Gemini (اختياري)</label><input id="key" type="password" autocomplete="off"><p>المفتاح بينحفظ على جهازك فقط. بدونه بيشتغل وضع البحث والربط الأساسي.</p></section>
+<section id="setTab"><label for="key">عنوان Ollama أو مفتاح Gemini</label><input id="key" type="text" autocomplete="off" dir="ltr" placeholder="http://localhost:11434"><p>للنموذج المحلي اكتب عنوان Ollama. الإعداد بينحفظ على جهازك. بدونه بيشتغل وضع البحث والربط الأساسي.</p></section>
 </main>
-<nav><button data-t="mission" class="on">المهمة</button><button data-t="graphTab">الروابط</button><button data-t="reportTab">التقرير</button><button data-t="notesTab">ملاحظات</button><button data-t="setTab">إعدادات</button></nav>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script><script src="app.js"></script></body></html>
+<nav><button data-t="botTab" class="on">الوكيل</button><button data-t="mission">المهمة</button><button data-t="toolsTab">الأدوات</button><button data-t="graphTab">الروابط</button><button data-t="reportTab">التقرير</button><button data-t="notesTab">ملاحظات</button><button data-t="setTab">إعدادات</button></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script><script src="app.js"></script><script src="box.js"></script><script src="ui.js"></script><script src="brain.js"></script><script src="bot.js"></script><script src="audit.js"></script></body></html>

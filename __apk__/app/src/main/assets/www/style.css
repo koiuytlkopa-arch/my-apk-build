@@ -10,3 +10,5 @@ nav button{flex:1;margin:0;padding:14px 2px;background:none;color:var(--text);fo
 #graph{width:100%;background:var(--panel);border:1px solid var(--line)}#graph text{fill:var(--text);font-size:11px;text-anchor:middle}#graph line{stroke:var(--line)}#graph circle{fill:var(--blue);cursor:pointer}
 #report{white-space:pre-wrap;overflow-wrap:anywhere}
 #graph{height:65vh;background:var(--panel);border:1px solid var(--line)}a{color:var(--cyan)}select{font:inherit;background:var(--panel);color:var(--text)}#report{white-space:normal}
+#out{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);padding:10px}nav button{font-size:12px}
+#chat div{margin:8px 0;padding:8px 12px;border-radius:6px;overflow-wrap:anywhere;white-space:pre-wrap}#chat .me{background:#143766}#chat .bot{background:var(--panel);border-right:3px solid var(--cyan);white-space:normal}#chat .act{color:var(--cyan);font-size:13px;padding:0 12px}nav button{font-size:11px}
