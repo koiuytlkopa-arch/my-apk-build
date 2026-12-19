@@ -1,4 +1,4 @@
-package app.xray;
+package app.majhat;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -11,9 +11,10 @@ import android.webkit.MimeTypeMap;
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> picker;
+    private PermissionRequest pendingReq;
     private int retries = 0;
 
-    private static final String ENTRY = "EyeX.html";
+    private static final String ENTRY = "index.html";
     private WebResourceResponse asset(String p) throws IOException {
         InputStream in = getAssets().open("www" + p);
         String ext = MimeTypeMap.getFileExtensionFromUrl(p);
@@ -45,6 +46,20 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(final PermissionRequest r) {
+                runOnUiThread(() -> {
+                    java.util.ArrayList<String> need = new java.util.ArrayList<>();
+                    for (String res : r.getResources()) {
+                        String perm = PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) ? android.Manifest.permission.CAMERA
+                                : PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) ? android.Manifest.permission.RECORD_AUDIO : null;
+                        if (perm != null && android.os.Build.VERSION.SDK_INT >= 23
+                                && checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED) need.add(perm);
+                    }
+                    if (need.isEmpty()) { r.grant(r.getResources()); return; }
+                    pendingReq = r;
+                    requestPermissions(need.toArray(new String[0]), 9);
+                });
+            }
             @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (picker != null) picker.onReceiveValue(null);
                 picker = cb;
@@ -58,6 +73,15 @@ public class MainActivity extends Activity {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { }
         });
         web.loadUrl("https://app.local/" + ENTRY);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code != 9 || pendingReq == null) return;
+        boolean ok = results.length > 0;
+        for (int g : results) if (g != android.content.pm.PackageManager.PERMISSION_GRANTED) ok = false;
+        if (ok) pendingReq.grant(pendingReq.getResources()); else pendingReq.deny();
+        pendingReq = null;
     }
 
     @Override protected void onActivityResult(int req, int res, Intent d) {

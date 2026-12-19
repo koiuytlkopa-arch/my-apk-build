@@ -2,10 +2,10 @@ plugins {
     id 'com.android.application'
 }
 android {
-    namespace 'app.xray'
+    namespace 'app.majhat'
     compileSdk 34
     defaultConfig {
-        applicationId 'app.xray'
+        applicationId 'app.majhat'
         minSdk 24; targetSdk 34; versionCode 1; versionName '1.0'
     }
     androidResources { ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:CVS:thumbs.db:picasa.ini:!*~' }

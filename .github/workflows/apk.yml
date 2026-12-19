@@ -23,6 +23,74 @@ jobs:
           exec > >(tee -a "$GITHUB_WORKSPACE/build.log") 2>&1
           trap 'sleep 2' EXIT
           gradle -p __apk__ assembleDebug --no-daemon
+      - name: Verify APK
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/build.log") 2>&1
+          trap 'sleep 2' EXIT
+          APK=$(find . -path '*outputs*' -name '*.apk' | sort | grep -E 'universal|arm64' | head -1)
+          [ -n "$APK" ] || APK=$(find . -path '*outputs*' -name '*.apk' | sort | head -1)
+          [ -n "$APK" ] || { echo 'VERIFY: no apk found'; exit 1; }
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" > /tmp/badging.txt || { echo 'VERIFY: apk unreadable'; exit 1; }
+          "$AAPT" dump permissions "$APK" > /tmp/perms.txt || true
+          grep -q "launchable-activity" /tmp/badging.txt || { echo 'VERIFY: no launchable activity'; exit 1; }
+          EXC="--exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.gradle --exclude-dir=outputs --exclude=*.min.js"
+          INC="--include=*.js --include=*.html --include=*.java --include=*.kt --include=*.dart --include=*.py --include=*.ts --include=*.tsx"
+          has(){ grep -rIqE "$1" $EXC $INC . 2>/dev/null; }
+          need(){ grep -qE "android.permission.($3)'" /tmp/perms.txt || { echo "::warning::code uses $1 but permission $2 is missing in APK"; echo "- ⚠️ الكود يستخدم $1 لكن إذن $2 غير موجود" >> /tmp/warn.txt; echo "$2" >> /tmp/miss.txt; }; }
+          has 'getUserMedia\(|ImageCapture|CameraX' && need camera CAMERA CAMERA
+          has 'getUserMedia\([^)]*audio|MediaRecorder|AudioRecord' && need microphone RECORD_AUDIO RECORD_AUDIO
+          has 'geolocation\.|LocationManager|FusedLocation' && need location ACCESS_FINE_LOCATION 'ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION'
+          has 'fetch\(|XMLHttpRequest|WebSocket' && need internet INTERNET INTERNET
+          PKG=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" /tmp/badging.txt | head -1)
+          MIN=$(sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p" /tmp/badging.txt | head -1)
+          { echo "### فحص الـ APK"; echo "- الحزمة: $PKG"; echo "- minSdk: $MIN"; echo "- الأذونات:"; sed -n "s/^uses-permission: name='\(.*\)'.*/  - \1/p" /tmp/perms.txt; [ -f /tmp/warn.txt ] && { echo "تحذيرات:"; cat /tmp/warn.txt; }; } > /tmp/report.md
+          cat /tmp/report.md >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/report.md
+          if [ -s /tmp/miss.txt ]; then echo "VERIFY_MISSING_PERM:$(sort -u /tmp/miss.txt | tr '\n' ' ')"; exit 1; fi
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Write smoke script
+        run: |
+          cat > /tmp/smoke.sh <<'EOS'
+          exec > >(tee -a "$GITHUB_WORKSPACE/build.log") 2>&1
+          trap 'sleep 2' EXIT
+          fail(){ echo "SMOKE_RESULT:FAIL $1"; echo "- ❌ $1" >> /tmp/report.md; exit 1; }
+          APK=$(find . -path '*outputs*' -name '*.apk' | sort | grep -E 'universal|arm64|x86' | head -1)
+          [ -n "$APK" ] || APK=$(find . -path '*outputs*' -name '*.apk' | sort | head -1)
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
+          PKG=$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1)
+          mkdir -p smoke; adb logcat -c
+          adb install -r "$APK" || fail "install failed on emulator"
+          adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+          sleep 15
+          adb exec-out screencap -p > smoke/screen1.png
+          adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml smoke/ui.xml >/dev/null 2>&1
+          adb logcat -d > smoke/logcat.txt
+          if grep -q "permissioncontroller" smoke/ui.xml 2>/dev/null; then echo "- ✅ ظهر حوار طلب الأذونات" >> /tmp/report.md; else echo "- ℹ️ ما ظهر حوار أذونات خلال 15 ثانية" >> /tmp/report.md; fi
+          if grep -q "FATAL EXCEPTION" smoke/logcat.txt; then grep -A12 "FATAL EXCEPTION" smoke/logcat.txt | head -30; fail "app crashed on launch"; fi
+          adb shell pidof "$PKG" >/dev/null || fail "app not running 15s after launch"
+          echo "- ✅ التطبيق فتح وبقي شغالاً على المحاكي" >> /tmp/report.md
+          EOS
+      - name: Smoke test on emulator
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          script: bash /tmp/smoke.sh
+      - name: Upload smoke results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke
+          path: smoke/
+          if-no-files-found: ignore
+      - name: Smoke gate
+        run: |
+          if grep -q 'SMOKE_RESULT:FAIL' build.log 2>/dev/null; then echo 'smoke test failed'; tail -n 60 build.log; exit 1; fi
       - name: Publish APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,7 +102,7 @@ jobs:
           [ -n "$APK" ] || { echo 'no apk found'; exit 1; }
           case "$APK" in *unsigned*) BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); keytool -genkeypair -keystore /tmp/k.jks -storepass android -keypass android -alias k -keyalg RSA -keysize 2048 -validity 10000 -dname CN=a > /dev/null 2>&1; "$BT/apksigner" sign --ks /tmp/k.jks --ks-pass pass:android --out signed.apk "$APK" && APK=signed.apk;; esac
           cp "$APK" app.apk
-          gh release create "v${{ github.run_number }}" app.apk --title "Build ${{ github.run_number }}" --notes APK --latest
+          gh release create "v${{ github.run_number }}" app.apk --title "Build ${{ github.run_number }}" --notes-file /tmp/report.md --latest
       - name: Save log
         if: failure()
         run: |
