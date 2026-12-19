@@ -76,7 +76,7 @@ footer button{width:56px;height:56px;border-radius:50%;padding:0;display:flex;al
     <button id="bTools" style="padding:6px 11px">الأدوات</button>
   </header>
   <div id="view"><canvas id="cv" width="480" height="360"></canvas><div class="scan"></div><div class="ret"></div><div class="fl" id="fl"></div><div id="cd" hidden></div>
-    <div id="err" hidden><div id="em"></div><button id="retry" class="on">إعادة المحاولة</button></div></div>
+    <div id="err" hidden><div id="em"></div><button id="retry" class="on">إعادة المحاولة</button><button id="bSet" hidden>فتح إعدادات التطبيق</button></div></div>
   <video id="vd" playsinline muted></video>
   <nav id="modes">
     <button class="mode" data-m="normal">عادي</button>
@@ -125,11 +125,12 @@ const AR={person:'شخص',cat:'قطة',dog:'كلب','cell phone':'هاتف',lapt
 function alloc(){N=PW*PH;g=new Float32Array(N);pg=new Float32Array(N);heat=new Float32Array(N);acc=new Float32Array(N*3);mv=new Uint8Array(N);trail=[];warm=4}
 alloc();
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
-function fail(e){const m={NotAllowedError:'الإذن مرفوض. افتح إعدادات الهاتف ثم التطبيقات ثم عين X ثم الأذونات، وفعّل الكاميرا والميكروفون.',NotFoundError:'لا توجد كاميرا متاحة على هذا الجهاز.',NotReadableError:'الكاميرا مستخدمة من تطبيق آخر. أغلقه وأعد المحاولة.',Insecure:'الكاميرا تحتاج اتصالاً آمناً (https).'};$('#em').textContent=m[e.name]||('تعذر تشغيل الكاميرا: '+e.name);$('#err').hidden=false}
+function fail(e){const m={NotAllowedError:'الإذن مرفوض. افتح إعدادات الهاتف ثم التطبيقات ثم عين X ثم الأذونات، وفعّل الكاميرا والميكروفون.',NotFoundError:'لا توجد كاميرا متاحة على هذا الجهاز.',NotReadableError:'الكاميرا مستخدمة من تطبيق آخر. أغلقه وأعد المحاولة.',Insecure:'الكاميرا تحتاج اتصالاً آمناً (https).'};$('#em').textContent=m[e.name]||('تعذر تشغيل الكاميرا: '+e.name);$('#bSet').hidden=!P.Perm;$('#err').hidden=false}
 async function start(){
   if(stream)stream.getTracks().forEach(t=>t.stop());
   $('#err').hidden=true;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return fail({name:'Insecure'});
+  if(P.Perm){try{const pr=await P.Perm.request();if(pr.camera!=='granted')return fail({name:'NotAllowedError'})}catch(e){}}
   const R={720:[1280,720],1080:[1920,1080],2160:[3840,2160]}[S.res]||[1920,1080];
   const v={facingMode:facing,width:{ideal:R[0]},height:{ideal:R[1]},frameRate:{ideal:30}};
   try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:true})}
@@ -284,6 +285,7 @@ $('#bFlip').onclick=()=>{facing=facing==='user'?'environment':'user';start()};
 $('#bGal').onclick=()=>{gallery();sheet('#gal',1)};$('#cGal').onclick=()=>sheet('#gal',0);
 $('#bTools').onclick=()=>{tools();sheet('#tools',1)};$('#cTools').onclick=()=>sheet('#tools',0);
 $('#retry').onclick=start;
+$('#bSet').onclick=()=>P.Perm&&P.Perm.openSettings();
 $('#bBurst').onclick=()=>{sheet('#tools',0);let n=0;const iv=setInterval(()=>{photo();if(++n>=5)clearInterval(iv)},500)};
 $('#bTorch').onclick=()=>{tor=!tor;track.applyConstraints({advanced:[{torch:!!tor}]}).catch(()=>toast('الفلاش غير متاح'));$('#bTorch').classList.toggle('on',tor)};
 $('#zoom').oninput=e=>track.applyConstraints({advanced:[{zoom:+e.target.value}]}).catch(()=>{});
