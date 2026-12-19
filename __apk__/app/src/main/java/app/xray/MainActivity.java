@@ -13,7 +13,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private int retries = 0;
 
-    private static final String ENTRY = "index.html";
+    private static final String ENTRY = "EyeX.html";
     private WebResourceResponse asset(String p) throws IOException {
         InputStream in = getAssets().open("www" + p);
         String ext = MimeTypeMap.getFileExtensionFromUrl(p);
