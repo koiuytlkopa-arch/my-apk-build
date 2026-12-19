@@ -2,10 +2,10 @@ plugins {
     id 'com.android.application'
 }
 android {
-    namespace 'app.tower'
+    namespace 'app.xray'
     compileSdk 34
     defaultConfig {
-        applicationId 'app.tower'
+        applicationId 'app.xray'
         minSdk 24; targetSdk 34; versionCode 1; versionName '1.0'
     }
     androidResources { ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:CVS:thumbs.db:picasa.ini:!*~' }

@@ -1,17 +1,149 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>المحلّل</title><link rel="stylesheet" href="style.css"></head><body>
-<header><h1>المحلّل</h1><span id="status">جاهز</span></header>
-<main>
-<section id="botTab" class="on"><input id="site" dir="ltr" placeholder="الصق رابط الموقع"><button id="auditBtn">تدقيق 25 مرحلة</button><div id="chat"></div><textarea id="msg" rows="2" placeholder="اطلب أي شي من الوكيل"></textarea><button id="talk">أرسل</button> <button id="reset">محادثة جديدة</button></section>
-<section id="mission">
-<textarea id="q" rows="3" placeholder="اكتب مهمتك: موضوع، شركة، حدث، تهديد سيبراني"></textarea>
-<label>عمق البحث <select id="depth"><option value="1">سريع</option><option value="2" selected>متوسط</option><option value="3">عميق</option></select></label> <button id="go">ابدأ التحليل</button><ol id="log"></ol></section>
-<section id="toolsTab"><input id="target" dir="ltr" placeholder="example.com / 8.8.8.8 / CVE-2021-44228 / https://..."><select id="tool"><option value="">تلقائي</option></select> <button id="scan">افحص</button> <button id="chain">فحص متسلسل شامل</button><div id="pivot"></div><h2>بصمة ملف SHA-256</h2><input id="file" type="file"><h2>هل كلمة سرك مسرّبة؟</h2><input id="pw" type="password"><button id="pwc">تحقق</button><pre id="out" dir="ltr"></pre><h2 id="count"></h2><input id="find" placeholder="ابحث عن أداة"><select id="bt"></select><textarea id="bi" rows="4" dir="auto" placeholder="المدخل"></textarea><button id="br">شغّل</button><pre id="bo" dir="auto"></pre></section>
-<section id="graphTab"><div id="graph"></div><p id="info">ابدأ مهمة لتظهر شبكة الروابط.</p></section>
-<section id="reportTab"><div id="report">ما في تقرير بعد.</div><div id="timeline"></div><h2>اسأل المساعد عن المهمة</h2><input id="ask" placeholder="سؤالك"><button id="send">اسأل</button><div id="answer"></div><button id="export">تنزيل التقرير</button></section>
-<section id="notesTab"><textarea id="notes" rows="14" placeholder="ملاحظاتك ومهماتك (بتنحفظ تلقائيًا)"></textarea><h2>المهمات السابقة</h2><ul id="history"></ul></section>
-<section id="setTab"><label for="key">عنوان Ollama أو مفتاح Gemini</label><input id="key" type="text" autocomplete="off" dir="ltr" placeholder="http://localhost:11434"><p>للنموذج المحلي اكتب عنوان Ollama. الإعداد بينحفظ على جهازك. بدونه بيشتغل وضع البحث والربط الأساسي.</p></section>
-</main>
-<nav><button data-t="botTab" class="on">الوكيل</button><button data-t="mission">المهمة</button><button data-t="toolsTab">الأدوات</button><button data-t="graphTab">الروابط</button><button data-t="reportTab">التقرير</button><button data-t="notesTab">ملاحظات</button><button data-t="setTab">إعدادات</button></nav>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script><script src="app.js"></script><script src="box.js"></script><script src="ui.js"></script><script src="brain.js"></script><script src="bot.js"></script><script src="audit.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ماسح الأشعة والحركة</title>
+<meta name="claude:search" content="أداة كاميرا تعرض الصورة بنمط أشعة إكس بصري وتتبع الحركة في الغرفة مع خريطة حرارية وسجل أحداث. يستطيع المستخدم إنشاء أنظمة تنبيه خاصة به بشروط وإجراءات. تشبه كاميرات المراقبة وتطبيقات كشف الحركة.">
+<style>
+:root{color-scheme:dark;--bg:#05090d;--card:#0d161d;--ln:#17303b;--tx:#d8f3ff;--ac:#19e3ff;--rd:#ff4d5e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding:12px;max-width:720px;margin-inline:auto}
+h1{font-size:19px;margin:4px 0 10px;color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:10px;margin-bottom:10px}
+.vw{position:relative}
+canvas{width:100%;display:block;border-radius:10px;background:#000;image-rendering:pixelated}
+video{display:none}
+.hud{position:absolute;top:8px;inset-inline:8px;display:flex;justify-content:space-between;font-size:12px;color:var(--ac);font-family:monospace;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+button,select,input{font:inherit;color:var(--tx);background:#10222c;border:1px solid var(--ln);border-radius:9px;padding:8px 11px}
+button{cursor:pointer}
+button.on{background:var(--ac);color:#02141a;font-weight:700}
+button.main{background:var(--ac);color:#02141a;font-weight:700}
+input[type=range]{width:100%;padding:0}
+label{font-size:13px;opacity:.85}
+.bar{height:8px;background:#10222c;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--rd))}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--ln);padding:6px 0;font-size:13px}
+#log{max-height:130px;overflow:auto;font-size:12px;font-family:monospace}
+#shots{display:flex;gap:6px;overflow-x:auto}
+#shots img{height:64px;border-radius:6px;border:1px solid var(--ln)}
+.note{font-size:12px;opacity:.7;line-height:1.6}
+.flash{animation:fl .4s}
+@keyframes fl{50%{box-shadow:0 0 0 4px var(--rd)}}
+</style>
+</head>
+<body>
+<h1>◉ ماسح الأشعة وتتبع الحركة</h1>
+
+<div class="card">
+  <div class="vw"><canvas id="cv" width="320" height="240"></canvas>
+    <div class="hud"><span id="hMode">—</span><span id="hPct">0%</span></div></div>
+  <video id="vd" playsinline muted></video>
+  <div class="bar" style="margin-top:8px"><i id="lvl"></i></div>
+  <div class="row">
+    <button class="main" id="bStart">تشغيل الكاميرا</button>
+    <button id="bFlip">قلب الكاميرا</button>
+    <button id="bShot">لقطة</button>
+    <button id="bVid">تحليل فيديو</button><input type="file" id="fIn" accept="video/*" capture hidden>
+  </div>
+  <div class="row" id="modes">
+    <button data-m="xray" class="on">أشعة X</button>
+    <button data-m="motion">حركة</button>
+    <button data-m="heat">خريطة حرارة</button>
+    <button data-m="night">رؤية ليلية</button>
+  </div>
+  <label>حساسية الحركة: <span id="sv">25</span></label>
+  <input type="range" id="sens" min="8" max="80" value="25">
+  <div id="warn" class="note" style="color:#ff9aa4"></div>
+  <p class="note">ملاحظة: الكاميرا لا ترى عبر الجدران. وضع أشعة X هنا معالجة بصرية (حواف وعكس ألوان) لإظهار التفاصيل، وتتبع الحركة يعمل على ما تراه الكاميرا فعلاً.</p>
+</div>
+
+<div class="card">
+  <b>الأنظمة</b>
+  <div id="sys"></div>
+  <div class="row">
+    <input id="sn" placeholder="اسم النظام" style="flex:1;min-width:110px">
+    <input id="st" type="number" min="1" max="90" value="5" style="width:70px" title="نسبة الحركة %">
+    <select id="sa"><option value="beep">صوت</option><option value="vib">اهتزاز</option><option value="shot">لقطة</option><option value="flash">وميض</option></select>
+    <button class="main" id="sAdd">إضافة</button>
+  </div>
+  <span class="note">يُفعَّل النظام عندما تتجاوز الحركة النسبة المحددة.</span>
+</div>
+
+<div class="card"><b>اللقطات</b><div id="shots"></div></div>
+<div class="card"><b>سجل الأحداث</b><div id="log"></div></div>
+
+<script>
+const W=320,H=240,N=W*H;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d',{willReadFrequently:true}),vd=document.getElementById('vd');
+let stream=null,facing='environment',mode='xray',running=false;
+let prev=new Float32Array(N),g=new Float32Array(N),heat=new Float32Array(N),trail=[],systems=[];
+const $=id=>document.getElementById(id);
+const names={xray:'أشعة X',motion:'حركة',heat:'حرارة',night:'ليلي'};
+function log(t){const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('ar')+' — '+t;$('log').prepend(d);while($('log').children.length>60)$('log').lastChild.remove()}
+try{systems=JSON.parse(localStorage.getItem('sys')||'null')||[]}catch(e){}
+if(!systems.length)systems=[{n:'تنبيه عام',t:6,a:'beep',last:0}];
+function save(){try{localStorage.setItem('sys',JSON.stringify(systems))}catch(e){}}
+function renderSys(){$('sys').innerHTML='';systems.forEach((s,i)=>{const d=document.createElement('div');d.className='item';
+ d.innerHTML='<span></span><button>حذف</button>';d.firstChild.textContent=s.n+' · >'+s.t+'% · '+({beep:'صوت',vib:'اهتزاز',shot:'لقطة',flash:'وميض'})[s.a];
+ d.lastChild.onclick=()=>{systems.splice(i,1);save();renderSys()};$('sys').append(d)})}
+renderSys();
+$('sAdd').onclick=()=>{const n=$('sn').value.trim()||'نظام '+(systems.length+1);systems.push({n,t:+$('st').value||5,a:$('sa').value,last:0});$('sn').value='';save();renderSys()};
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));$('hMode').textContent=names[mode]});
+$('sens').oninput=e=>$('sv').textContent=e.target.value;
+async function start(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.isSecureContext){W_('الكاميرا الحية لا تعمل من ملف محلي أو رابط غير https. افتح الصفحة عبر رابط https، أو استخدم زر «تحليل فيديو» لتصوير فيديو وتحليله هنا.');return}
+ vd.removeAttribute('src');
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:640,height:480},audio:false});
+  vd.srcObject=stream;await vd.play();prev.fill(0);heat.fill(0);trail=[];
+  $('hMode').textContent=names[mode];$('bStart').textContent='الكاميرا تعمل';$('warn').textContent='';
+  if(!running){running=true;requestAnimationFrame(loop)}log('بدأت الكاميرا')}
+ catch(e){const m={NotAllowedError:'الإذن مرفوض. اضغط على أيقونة القفل في شريط العنوان، اسمح بالكاميرا ثم أعد تحميل الصفحة.',NotFoundError:'لم يتم العثور على كاميرا في الجهاز.',NotReadableError:'الكاميرا مستخدمة من تطبيق آخر. أغلقه وحاول مرة ثانية.',OverconstrainedError:'الكاميرا المطلوبة غير متاحة. جرّب زر قلب الكاميرا.'};W_(m[e.name]||('تعذر فتح الكاميرا ('+e.name+'). جرّب زر «تحليل فيديو».'))}
+}
+$('bStart').onclick=start;
+$('bFlip').onclick=()=>{facing=facing==='user'?'environment':'user';if(stream)start()};
+let ac;function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),gn=ac.createGain();o.frequency.value=880;gn.gain.value=.15;o.connect(gn);gn.connect(ac.destination);o.start();o.stop(ac.currentTime+.15)}catch(e){}}
+function shot(){const im=document.createElement('img');im.src=cv.toDataURL('image/jpeg',.7);$('shots').prepend(im)}
+$('bShot').onclick=shot;
+function W_(t){$('warn').textContent=t;log(t)}
+$('bVid').onclick=()=>$('fIn').click();
+$('fIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ vd.srcObject=null;vd.src=URL.createObjectURL(f);vd.loop=true;try{await vd.play()}catch(x){}
+ prev.fill(0);heat.fill(0);trail=[];$('warn').textContent='';if(!running){running=true;requestAnimationFrame(loop)}log('تحليل فيديو: '+f.name)};
+function fire(s){const now=Date.now();if(now-s.last<2000)return;s.last=now;
+ log('«'+s.n+'» فُعّل');
+ if(s.a==='beep')beep();else if(s.a==='vib'&&navigator.vibrate)navigator.vibrate(200);else if(s.a==='shot')shot();
+ else if(s.a==='flash'){cv.classList.remove('flash');void cv.offsetWidth;cv.classList.add('flash')}}
+function loop(){
+ if(vd.readyState>=2){
+  ctx.drawImage(vd,0,0,W,H);
+  const im=ctx.getImageData(0,0,W,H),d=im.data,thr=+$('sens').value;
+  for(let i=0,p=0;i<N;i++,p+=4)g[i]=d[p]*.3+d[p+1]*.59+d[p+2]*.11;
+  let cnt=0,sx=0,sy=0,x0=W,y0=H,x1=0,y1=0;
+  const mv=new Uint8Array(N);
+  for(let i=0;i<N;i++){if(Math.abs(g[i]-prev[i])>thr){mv[i]=1;cnt++;const x=i%W,y=(i/W)|0;sx+=x;sy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  for(let i=0;i<N;i++){heat[i]=heat[i]*.96+(mv[i]?1:0)}
+  for(let i=W+1,p=(W+1)*4;i<N-W-1;i++,p+=4){
+   const v=g[i],m=mv[i];let r,gg,b;
+   if(mode==='xray'){const e=Math.min(255,(Math.abs(g[i+1]-g[i-1])+Math.abs(g[i+W]-g[i-W]))*3),inv=255-v;
+    r=e*.15+inv*.1;gg=e*.9+inv*.45;b=e+inv*.6;if(m){r=255;gg*=.4}}
+   else if(mode==='motion'){r=v*.35;gg=v*.35;b=v*.4;if(m){r=255;gg=60;b=70}}
+   else if(mode==='heat'){const h=Math.min(1,heat[i]/6);r=v*.25+h*255;gg=v*.25+(h>.5?(h-.5)*400:0);b=v*.3+(1-h)*40}
+   else{const k=Math.min(255,v*3.2);r=k*.2;gg=k;b=k*.3}
+   d[p]=r;d[p+1]=gg;d[p+2]=b}
+  ctx.putImageData(im,0,0);
+  const pct=cnt/N*100;
+  if(cnt>60){const cx=sx/cnt,cy=sy/cnt;trail.push([cx,cy]);if(trail.length>40)trail.shift();
+   ctx.strokeStyle='#ff4d5e';ctx.lineWidth=1.5;ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+   ctx.strokeStyle='#19e3ff';ctx.beginPath();trail.forEach((t,i)=>i?ctx.lineTo(t[0],t[1]):ctx.moveTo(t[0],t[1]));ctx.stroke();
+   ctx.fillStyle='#ff4d5e';ctx.beginPath();ctx.arc(cx,cy,3,0,7);ctx.fill()}
+  else if(trail.length)trail.shift();
+  $('hPct').textContent='حركة '+pct.toFixed(1)+'%';$('lvl').style.width=Math.min(100,pct*4)+'%';
+  systems.forEach(s=>{if(pct>s.t)fire(s)});
+  prev.set(g)}
+ requestAnimationFrame(loop)}
+</script>
+</body>
+</html>
