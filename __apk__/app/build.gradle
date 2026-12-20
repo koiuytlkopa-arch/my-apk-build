@@ -1,0 +1,12 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'app.myappx1rche2j'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.myappx1rche2j'
+        minSdk 24; targetSdk 34; versionCode 1; versionName '1.0'
+    }
+    androidResources { ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:CVS:thumbs.db:picasa.ini:!*~' }
+}
