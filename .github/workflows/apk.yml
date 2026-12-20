@@ -25,19 +25,28 @@ jobs:
           export PATH=$PATH:$HOME/.local/bin
           [ -f buildozer.spec ] || buildozer init
           sed -i 's/^#\?android.archs.*/android.archs = arm64-v8a/; s/^#\?android.accept_sdk_license.*/android.accept_sdk_license = True/' buildozer.spec
-          # Reuse preinstalled runner SDK by linking it to buildozer's expected location
-          BZ_SDK="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$(dirname "$BZ_SDK")"
-          rm -rf "$BZ_SDK"
-          ln -s "$ANDROID_HOME" "$BZ_SDK"
-          # Ensure legacy tools/bin/sdkmanager path exists for older buildozer checks
-          if [ ! -f "$BZ_SDK/tools/bin/sdkmanager" ]; then
-            mkdir -p "$BZ_SDK/tools/bin"
-            SDKMGR=$(find "$BZ_SDK" -name sdkmanager -type f | head -1)
-            [ -n "$SDKMGR" ] && ln -sf "$SDKMGR" "$BZ_SDK/tools/bin/sdkmanager"
+          # Use preinstalled Android SDK/NDK from runner and prevent buildozer from downloading its own SDK tools
+          export ANDROIDSDK="$ANDROID_HOME"
+          export ANDROIDNDK="$ANDROID_NDK_HOME"
+          export ANDROIDAPI=33
+          export NDKAPI=21
+          sed -i "s|^#\?android.sdk_path.*|android.sdk_path = $ANDROIDSDK|; s|^#\?android.ndk_path.*|android.ndk_path = $ANDROIDNDK|; s|^#\?android.skip_update.*|android.skip_update = True|; s|^#\?android.accept_sdk_license.*|android.accept_sdk_license = True|; s|^#\?android.api.*|android.api = 33|; s|^#\?android.minapi.*|android.minapi = 21|; s|^#\?android.ndk_api.*|android.ndk_api = 21|" buildozer.spec
+          # Ensure buildozer finds sdkmanager where the runner SDK keeps it
+          mkdir -p "$HOME/.buildozer/android/platform/android-sdk/tools/bin"
+          if [ -x "$ANDROIDSDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+            ln -sf "$ANDROIDSDK/cmdline-tools/latest/bin/sdkmanager" "$HOME/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager"
+          elif [ -x "$ANDROIDSDK/cmdline-tools/bin/sdkmanager" ]; then
+            ln -sf "$ANDROIDSDK/cmdline-tools/bin/sdkmanager" "$HOME/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager"
           fi
-          export ANDROID_SDK_ROOT="$BZ_SDK"
-          export ANDROID_HOME="$BZ_SDK"
+          if [ -d "$ANDROIDSDK/build-tools" ]; then
+            ln -sfn "$ANDROIDSDK/build-tools" "$HOME/.buildozer/android/platform/android-sdk/build-tools"
+          fi
+          if [ -d "$ANDROIDSDK/platforms" ]; then
+            ln -sfn "$ANDROIDSDK/platforms" "$HOME/.buildozer/android/platform/android-sdk/platforms"
+          fi
+          if [ -d "$ANDROIDSDK/platform-tools" ]; then
+            ln -sfn "$ANDROIDSDK/platform-tools" "$HOME/.buildozer/android/platform/android-sdk/platform-tools"
+          fi
           buildozer -v android debug
           mkdir -p app/build/outputs/apk/debug && cp bin/*.apk app/build/outputs/apk/debug/
       - name: Verify APK
