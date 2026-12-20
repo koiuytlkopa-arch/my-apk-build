@@ -25,22 +25,19 @@ jobs:
           export PATH=$PATH:$HOME/.local/bin
           [ -f buildozer.spec ] || buildozer init
           sed -i 's/^#\?android.archs.*/android.archs = arm64-v8a/; s/^#\?android.accept_sdk_license.*/android.accept_sdk_license = True/' buildozer.spec
-          # Provide cmdline-tools/sdkmanager expected by buildozer's SDK layout
-          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_DIR/cmdline-tools"
-          if [ ! -d "$SDK_DIR/cmdline-tools/latest" ]; then
-            CMD_ZIP="/tmp/cmdline-tools.zip"
-            curl -fsSL -o "$CMD_ZIP" https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-            unzip -q "$CMD_ZIP" -d /tmp/cmdtools
-            mv /tmp/cmdtools/cmdline-tools "$SDK_DIR/cmdline-tools/latest"
+          # Reuse preinstalled runner SDK by linking it to buildozer's expected location
+          BZ_SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$(dirname "$BZ_SDK")"
+          rm -rf "$BZ_SDK"
+          ln -s "$ANDROID_HOME" "$BZ_SDK"
+          # Ensure legacy tools/bin/sdkmanager path exists for older buildozer checks
+          if [ ! -f "$BZ_SDK/tools/bin/sdkmanager" ]; then
+            mkdir -p "$BZ_SDK/tools/bin"
+            SDKMGR=$(find "$BZ_SDK" -name sdkmanager -type f | head -1)
+            [ -n "$SDKMGR" ] && ln -sf "$SDKMGR" "$BZ_SDK/tools/bin/sdkmanager"
           fi
-          # Ensure buildozer can find sdkmanager in the legacy tools path it checks
-          mkdir -p "$SDK_DIR/tools/bin"
-          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager"
-          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/avdmanager" "$SDK_DIR/tools/bin/avdmanager" || true
-          export ANDROID_SDK_ROOT="$SDK_DIR"
-          export ANDROID_HOME="$SDK_DIR"
-          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
+          export ANDROID_SDK_ROOT="$BZ_SDK"
+          export ANDROID_HOME="$BZ_SDK"
           buildozer -v android debug
           mkdir -p app/build/outputs/apk/debug && cp bin/*.apk app/build/outputs/apk/debug/
       - name: Verify APK
