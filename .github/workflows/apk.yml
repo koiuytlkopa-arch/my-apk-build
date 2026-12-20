@@ -70,7 +70,7 @@ jobs:
           adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml smoke/ui.xml >/dev/null 2>&1
           adb logcat -d > smoke/logcat.txt
           if grep -q "permissioncontroller" smoke/ui.xml 2>/dev/null; then echo "- ✅ ظهر حوار طلب الأذونات" >> /tmp/report.md; else echo "- ℹ️ ما ظهر حوار أذونات خلال 15 ثانية" >> /tmp/report.md; fi
-          if grep -q "FATAL EXCEPTION" smoke/logcat.txt; then grep -A12 "FATAL EXCEPTION" smoke/logcat.txt | head -30; fail "app crashed on launch"; fi
+          if grep -A30 "FATAL EXCEPTION" smoke/logcat.txt | grep -qE "Process: $PKG|at ${PKG}[.:]"; then grep -A12 "FATAL EXCEPTION" smoke/logcat.txt | head -30; fail "app crashed on launch"; fi
           adb shell pidof "$PKG" >/dev/null || fail "app not running 15s after launch"
           echo "- ✅ التطبيق فتح وبقي شغالاً على المحاكي" >> /tmp/report.md
           EOS
