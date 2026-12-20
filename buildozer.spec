@@ -1,0 +1,36 @@
+[app]
+title = BKORTOWER
+package.name = bkortower
+package.domain = org.bkor
+source.dir = .
+source.include_exts = py,png
+source.exclude_dirs = .github,.buildozer,bin,__pycache__
+version = 2.0
+
+# Pure-Python game: only Python + Kivy are needed (no Pillow / numpy).
+requirements = python3,kivy==2.3.0
+
+orientation = landscape
+fullscreen = 1
+icon.filename = %(source.dir)s/icon.png
+presplash.filename = %(source.dir)s/presplash.png
+android.presplash_color = #0B0F1A
+
+# No special permissions: sounds are generated into the app's private folder.
+android.permissions =
+
+# Known-good toolchain matrix (kivy 2.3.0 / python 3.11 / NDK 25b / Java 17)
+android.api = 33
+android.minapi = 21
+android.ndk = 25b
+android.ndk_api = 21
+android.archs = arm64-v8a, armeabi-v7a
+android.accept_sdk_license = True
+android.allow_backup = True
+
+# Pinned python-for-android release (master moves and breaks builds)
+p4a.branch = v2024.01.21
+
+[buildozer]
+log_level = 2
+warn_on_root = 0
